@@ -1,0 +1,358 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    pfgbbf[ <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Computer Maintenance Lab</title>
+    <link rel="stylesheet" href="style.css">
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+<body>
+
+<header>
+    <p></p
+    <h1>Virtual Computer Maintenance Lab</h1>
+    <p>Interactive 3D Computer Maintenance and Technical Support Training System</p>
+</header>
+
+<nav>
+    <button class="nav-btn active" data-page="home">3D Virtual Lab</button>
+    <button class="nav-btn" data-page="guide">Component Guide</button>
+    <button class="nav-btn" data-page="assembly">Assembly & Disassembly</button>
+    <button class="nav-btn" data-page="troubleshooting">Troubleshooting</button>
+    <button class="nav-btn" data-page="os-install">OS Installation</button>
+    <button class="nav-btn" data-page="maintenance">Maintenance</button>
+    <button class="nav-btn" data-page="quiz">Quiz</button>
+    <button class="nav-btn" data-page="about">About</button>
+</nav>
+
+<main>
+
+    <!-- HOME PAGE -->
+    <section id="home" class="page active">
+        <h2>Interactive 3D Computer Laboratory</h2>
+        <p>Rotate, zoom and select computer components using your mouse.</p>
+
+        <div class="lab-layout">
+            <div>
+                <div id="viewer">
+                    <div id="loading">Loading 3D Computer Model...</div>
+                </div>
+
+                <div class="panel-controls">
+                    <button id="remove-panel">Remove Side Panel</button>
+                    <button id="install-panel">Install Side Panel</button>
+                    <button id="reset-view">Reset View</button>
+                </div>
+            </div>
+
+            <aside class="information">
+                <h3>Component Information</h3>
+                <p id="component-name">Select a component.</p>
+                <p id="component-description">
+                    Click a computer component to learn about its function.
+                </p>
+            </aside>
+        </div>
+
+        <p class="instruction">
+            Left-click and drag to rotate |
+            Scroll to zoom |
+            Right-click and drag to move
+        </p>
+    </section>
+
+    <!-- COMPONENT GUIDE -->
+    <section id="guide" class="page">
+        <h2>componements image</h2>
+        <div class="guid-grid">
+            <img src="models/image_a6494256.jpg" alt="Your image description">
+
+        </div>
+        <h2>Computer Component Guide</h2>
+       
+
+        <div class="guide-grid">
+
+            <article>
+                <h3>Motherboard</h3>
+                <p>The main circuit board connecting computer components.</p>
+                <button class="component-select" data-component="motherboard">Learn More</button>
+            </article>
+           
+
+            <article>
+                <h3>CPU</h3>
+                <p>Processes instructions and performs calculations.</p>
+                <button class="component-select" data-component="cpu">Learn More</button>
+            </article>
+
+            <article>
+                <h3>RAM</h3>
+                <p>Temporarily stores data used by running programs.</p>
+                <button class="component-select" data-component="ram">Learn More</button>
+            </article>
+
+            <article>
+                <h3>GPU</h3>
+                <p>Processes graphics and visual information.</p>
+                <button class="component-select" data-component="gpu">Learn More</button>
+            </article>
+
+            <article>
+                <h3>Power Supply</h3>
+                <p>Provides electrical power to computer components.</p>
+                <button class="component-select" data-component="psu">Learn More</button>
+            </article>
+
+            <article>
+                <h3>HDD / SSD</h3>
+                <p>Stores operating systems, programs and files.</p>
+                <button class="component-select" data-component="storage">Learn More</button>
+            </article>
+
+            <article>
+                <h3>Cooling Fan</h3>
+                <p>Helps remove heat from the computer.</p>
+                <button class="component-select" data-component="fan">Learn More</button>
+            </article>
+
+            <article>
+                <h3>Side Panel</h3>
+                <p>Protects the internal computer components.</p>
+                <button class="component-select" data-component="panel">Learn More</button>
+            </article>
+        </div>
+    </section>
+
+    <!-- ASSEMBLY AND DISASSEMBLY -->
+    <section id="assembly" class="page">
+        <h2>Assembly and Disassembly Practice</h2>
+
+        <p>
+            Practice removing and reinstalling computer components
+            using the virtual computer model.
+        </p>
+
+        <div class="notice">
+            Safety: In a real computer, shut down and disconnect power
+            before opening the case.
+        </div>
+
+        <div class="content-card">
+            <h3>Select Component</h3>
+
+            <select id="component-operation">
+                <option value="panel">Side Panel</option>
+                <option value="ram">RAM</option>
+                <option value="gpu">GPU</option>
+                <option value="storage">HDD / SSD</option>
+                <option value="psu">Power Supply</option>
+                <option value="fan">Cooling Fan</option>
+            </select>
+
+            <div class="panel-controls">
+                <button id="remove-component">Remove Component</button>
+                <button id="install-component">Install Component</button>
+            </div>
+
+            <p id="assembly-feedback"></p>
+        </div>
+
+        <div class="content-card">
+            <h3>General Assembly Procedure</h3>
+            <ol>
+                <li>Shut down the computer.</li>
+                <li>Disconnect the power cable.</li>
+                <li>Open the computer case.</li>
+                <li>Identify the component.</li>
+                <li>Remove the component carefully.</li>
+                <li>Install the component correctly.</li>
+                <li>Close the case and test the computer.</li>
+            </ol>
+        </div>
+    </section>
+
+    <!-- TROUBLESHOOTING -->
+    <section id="troubleshooting" class="page">
+        <h2>Computer Troubleshooting Practice</h2>
+
+        <div class="problem">
+            <h3>Problem 1: Computer does not turn on</h3>
+            <p>What should you check first?</p>
+
+            <button class="answer" data-correct="false">Replace RAM immediately</button>
+            <button class="answer" data-correct="true">Check the power cable and power supply</button>
+            <button class="answer" data-correct="false">Format the hard drive</button>
+
+            <p class="feedback"></p>
+        </div>
+
+        <div class="problem">
+            <h3>Problem 2: Computer is running slowly</h3>
+            <p>Which action can help diagnose the problem?</p>
+
+            <button class="answer" data-correct="true">Check RAM usage and running applications</button>
+            <button class="answer" data-correct="false">Remove the motherboard</button>
+            <button class="answer" data-correct="false">Disconnect the monitor</button>
+
+            <p class="feedback"></p>
+        </div>
+
+        <div class="problem">
+            <h3>Problem 3: Computer overheats</h3>
+            <p>What should you inspect?</p>
+
+            <button class="answer" data-correct="false">Keyboard language</button>
+            <button class="answer" data-correct="true">Cooling fans and ventilation</button>
+            <button class="answer" data-correct="false">Desktop wallpaper</button>
+
+            <p class="feedback"></p>
+        </div>
+
+        <div class="problem">
+            <h3>Problem 4: No display on the monitor</h3>
+            <p>What should you check?</p>
+
+            <button class="answer" data-correct="true">Monitor power and display cable</button>
+            <button class="answer" data-correct="false">Format the hard drive</button>
+            <button class="answer" data-correct="false">Remove the keyboard</button>
+
+            <p class="feedback"></p>
+        </div>
+
+        <div class="problem">
+            <h3>Problem 5: Storage drive is not detected</h3>
+            <p>What should you inspect?</p>
+
+            <button class="answer" data-correct="false">Screen brightness</button>
+            <button class="answer" data-correct="true">Storage power and data connections</button>
+            <button class="answer" data-correct="false">Mouse settings</button>
+
+            <p class="feedback"></p>
+        </div>
+    </section>
+
+    <!-- OS INSTALLATION -->
+    <section id="os-install" class="page">
+        <h2>Operating System Installation Simulation</h2>
+
+        <div class="content-card">
+            <p id="os-step-count">Step 1 of 7</p>
+
+            <h3 id="os-step-title"></h3>
+
+            <p id="os-step-description"></p>
+
+            <div class="panel-controls">
+                <button id="os-previous">Previous</button>
+                <button id="os-next">Next Step</button>
+            </div>
+
+            <p id="os-feedback"></p>
+        </div>
+
+        <div class="notice">
+            Important: Back up important data before installing an
+            operating system. Formatting a drive can erase files.
+        </div>
+    </section>
+
+    <!-- PREVENTIVE MAINTENANCE -->
+    <section id="maintenance" class="page">
+        <h2>Preventive Computer Maintenance</h2>
+
+        <div class="content-card">
+            <h3>Maintenance Checklist</h3>
+
+            <div id="maintenance-list">
+                <label><input type="checkbox"> Keep computer air vents clear.</label>
+                <label><input type="checkbox"> Disconnect power before internal cleaning.</label>
+                <label><input type="checkbox"> Remove dust carefully.</label>
+                <label><input type="checkbox"> Check cooling fans.</label>
+                <label><input type="checkbox"> Update operating system software.</label>
+                <label><input type="checkbox"> Back up important files.</label>
+                <label><input type="checkbox"> Check cables and connectors.</label>
+                <label><input type="checkbox"> Keep liquids away from the computer.</label>
+            </div>
+
+            <div class="progress-track">
+                <div id="maintenance-progress"></div>
+            </div>
+
+            <p id="maintenance-count">0 of 8 tasks completed</p>
+
+            <button id="reset-maintenance">Reset Checklist</button>
+        </div>
+    </section>
+
+    <!-- QUIZ -->
+    <section id="quiz" class="page">
+        <h2>Computer Maintenance Quiz</h2>
+
+        <div id="quiz-area" class="content-card">
+            <p id="quiz-counter"></p>
+            <h3 id="question"></h3>
+
+            <div id="options"></div>
+
+            <p id="quiz-feedback"></p>
+
+            <button id="next-question" disabled>Next Question</button>
+
+            <p id="score"></p>
+        </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="about" class="page">
+        <h2>About This Project</h2>
+
+        <div class="content-card">
+            <h3>Project Purpose</h3>
+
+            <p>
+                This project aims to develop an interactive 3D virtual
+                computer maintenance and technical support training
+                system to help students learn computer hardware
+                identification, assembly, disassembly, troubleshooting
+                and preventive maintenance.
+            </p>
+
+            <h3>Learning Objectives</h3>
+
+            <ul>
+                <li>Identify computer hardware components.</li>
+                <li>Understand assembly and disassembly procedures.</li>
+                <li>Practice computer troubleshooting.</li>
+                <li>Understand operating system installation.</li>
+                <li>Learn preventive computer maintenance.</li>
+            </ul>
+
+            <p>
+                Developed for educational purposes at Ambo University,
+                Woliso Campus.
+            </p>
+        </div>
+    </section>
+
+</main>
+
+<footer>
+    <p>Virtual Computer Maintenance and Technical Support Training System</p>
+    <p>Ambo University - Woliso Campus</p>
+</footer>
+
+<script type="module" src="script.js"></script>
+
+</body>
+</html>
