@@ -1,21 +1,14 @@
-
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
-// =====================================================
 // 1. HTML ELEMENTS
-// =====================================================
-
 const viewer = document.getElementById("viewer");
 const loading = document.getElementById("loading");
-
 const componentName = document.getElementById("component-name");
 const componentDescription = document.getElementById("component-description");
 
-if (!viewer) {
-    throw new Error("3D viewer was not found.");
-}
+if (!viewer) throw new Error("3D viewer was not found.");
 
 function getElement(id) {
     return document.getElementById(id);
@@ -26,10 +19,7 @@ function addClick(id, callback) {
     if (element) element.addEventListener("click", callback);
 }
 
-// =====================================================
 // 2. THREE.JS SCENE
-// =====================================================
-
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x172333);
 
@@ -42,9 +32,7 @@ const camera = new THREE.PerspectiveCamera(
 
 camera.position.set(2, -3, 2);
 
-const renderer = new THREE.WebGLRenderer({
-    antialias: true
-});
+const renderer = new THREE.WebGLRenderer({ antialias: true });
 
 renderer.setSize(
     Math.max(viewer.clientWidth, 1),
@@ -53,13 +41,9 @@ renderer.setSize(
 
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-
 viewer.appendChild(renderer.domElement);
 
-// =====================================================
 // 3. LIGHTING
-// =====================================================
-
 scene.add(new THREE.AmbientLight(0xffffff, 1.5));
 
 const mainLight = new THREE.DirectionalLight(0xffffff, 2);
@@ -70,12 +54,8 @@ const backLight = new THREE.DirectionalLight(0x8abaff, 1);
 backLight.position.set(-3, 3, 2);
 scene.add(backLight);
 
-// =====================================================
 // 4. ORBIT CONTROLS
-// =====================================================
-
 const controls = new OrbitControls(camera, renderer.domElement);
-
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.enableZoom = true;
@@ -89,77 +69,53 @@ const originalTarget = new THREE.Vector3();
 const raycaster = new THREE.Raycaster();
 const mouse = new THREE.Vector2();
 
-// =====================================================
 // 5. COMPONENT INFORMATION
-// =====================================================
-
 const components = {
     motherboard: {
         name: "Motherboard",
-        description:
-            "The main circuit board connecting the CPU, RAM, storage and other computer components.",
+        description: "The main circuit board connecting the CPU, RAM, storage and other computer components.",
         tag: "motherboard"
     },
-
     cpu: {
         name: "CPU",
-        description:
-            "The Central Processing Unit executes instructions and performs calculations.",
+        description: "The Central Processing Unit executes instructions and performs calculations.",
         tag: "cpu"
     },
-
     ram: {
         name: "RAM",
-        description:
-            "Random Access Memory temporarily stores data used by running programs.",
+        description: "Random Access Memory temporarily stores data used by running programs.",
         tag: "ram"
     },
-
     gpu: {
         name: "GPU",
-        description:
-            "The Graphics Processing Unit processes graphics and visual information.",
+        description: "The Graphics Processing Unit processes graphics and visual information.",
         tag: "gpu"
     },
-
     psu: {
         name: "Power Supply Unit",
-        description:
-            "The PSU converts electrical power into suitable power for computer components.",
+        description: "The PSU converts electrical power into suitable power for computer components.",
         tag: "psu"
     },
-
     storage: {
         name: "HDD / SSD",
-        description:
-            "Storage devices save the operating system, applications and user files.",
+        description: "Storage devices save the operating system, applications and user files.",
         tag: "storage"
     },
-
     fan: {
         name: "Cooling System",
-        description:
-            "Cooling fans move air through the case to help control temperature.",
+        description: "Cooling fans move air through the case to help control temperature.",
         tag: "cooling"
     },
-
     panel: {
         name: "Removable Side Panel",
-        description:
-            "The removable side panel protects the internal computer components.",
+        description: "The removable side panel protects the internal computer components.",
         tag: "side_panel"
     }
 };
 
-// =====================================================
-// 6. NAME NORMALIZATION AND COMPONENT MATCHING
-// =====================================================
-
+// 6. COMPONENT IDENTIFICATION
 function normalizeName(name) {
-    return (name || "")
-        .toLowerCase()
-        .replace(/[\s-]+/g, "_")
-        .trim();
+    return (name || "").toLowerCase().replace(/[\s-]+/g, "_").trim();
 }
 
 function getWebsiteKey(tag) {
@@ -180,7 +136,6 @@ function getWebsiteKey(tag) {
 function identifyObject(object) {
     if (!object) return null;
 
-    // Use Blender custom properties exported into the GLB.
     const tag = object.userData?.training_component;
 
     if (tag) {
@@ -188,30 +143,23 @@ function identifyObject(object) {
         if (key) return key;
     }
 
-    // Fallback: identify using Blender object names.
     const name = normalizeName(object.name);
 
     if (
         name === "removable_side_panel_(displayed_open)" ||
         name === "side_panel_inset"
-    ) {
-        return "panel";
-    }
+    ) return "panel";
 
     if (
         name.startsWith("cpu_package") ||
         name.startsWith("cpu_label") ||
         name.startsWith("cpu_cooling_fan")
-    ) {
-        return "cpu";
-    }
+    ) return "cpu";
 
     if (
         name.startsWith("ram_module") ||
         name.startsWith("ram_contact")
-    ) {
-        return "ram";
-    }
+    ) return "ram";
 
     if (
         name.startsWith("graphics_card_body") ||
@@ -219,9 +167,7 @@ function identifyObject(object) {
         name.startsWith("gpu_fan") ||
         name.startsWith("gpu_label") ||
         name.startsWith("rear_|_gpu")
-    ) {
-        return "gpu";
-    }
+    ) return "gpu";
 
     if (
         name.startsWith("2.5_inch_ssd") ||
@@ -229,50 +175,37 @@ function identifyObject(object) {
         name.startsWith("3.5_inch_hard_drive") ||
         name.startsWith("m.2_ssd_board") ||
         name.startsWith("m.2_memory_chip")
-    ) {
-        return "storage";
-    }
+    ) return "storage";
 
     if (
         name.startsWith("power_supply_unit") ||
         name.startsWith("psu_cooling_fan") ||
         name.startsWith("psu_label")
-    ) {
-        return "psu";
-    }
+    ) return "psu";
 
     if (
         name === "motherboard_pcb" ||
         name.startsWith("pcb_trace") ||
         name.startsWith("cpu_socket") ||
         name.startsWith("dimm_ram_slot")
-    ) {
-        return "motherboard";
-    }
+    ) return "motherboard";
 
     if (
         name.startsWith("rear_|_exhaust_fan") ||
         name.startsWith("rear_|_fan_grille")
-    ) {
-        return "fan";
-    }
+    ) return "fan";
 
     return null;
 }
 
-// =====================================================
-// 7. GET ALL COMPONENT OBJECTS
-// =====================================================
-
+// 7. GET COMPONENT OBJECTS
 function getComponentObjects(key) {
     if (!computerModel || !components[key]) return [];
 
     const result = [];
 
     computerModel.traverse(object => {
-        if (identifyObject(object) === key) {
-            result.push(object);
-        }
+        if (identifyObject(object) === key) result.push(object);
     });
 
     return result;
@@ -282,28 +215,16 @@ function findComponent(key) {
     return getComponentObjects(key)[0] || null;
 }
 
-// =====================================================
 // 8. DISPLAY COMPONENT INFORMATION
-// =====================================================
-
 function showComponent(key) {
     const component = components[key];
-
     if (!component) return;
 
-    if (componentName) {
-        componentName.textContent = component.name;
-    }
-
-    if (componentDescription) {
-        componentDescription.textContent = component.description;
-    }
+    if (componentName) componentName.textContent = component.name;
+    if (componentDescription) componentDescription.textContent = component.description;
 }
 
-// =====================================================
 // 9. LOAD 3D COMPUTER MODEL
-// =====================================================
-
 const loader = new GLTFLoader();
 
 loader.load(
@@ -313,29 +234,48 @@ loader.load(
         computerModel = gltf.scene;
         scene.add(computerModel);
 
-        const modelBox = new THREE.Box3().setFromObject(computerModel);
+        // IMPROVED INITIAL CAMERA VIEW
+        computerModel.updateMatrixWorld(true);
+
+        const modelBox = new THREE.Box3();
+
+        computerModel.traverse(object => {
+            if (!object.isMesh) return;
+            if (/(ground|floor|plane)/i.test(object.name)) return;
+
+            modelBox.union(new THREE.Box3().setFromObject(object));
+        });
+
+        if (modelBox.isEmpty()) {
+            modelBox.setFromObject(computerModel);
+        }
+
         const size = modelBox.getSize(new THREE.Vector3());
         const center = modelBox.getCenter(new THREE.Vector3());
 
         computerModel.position.sub(center);
+        computerModel.updateMatrixWorld(true);
 
-        const maxDimension = Math.max(
-            size.x,
-            size.y,
-            size.z,
-            0.1
+        const width = Math.max(size.x, 0.1);
+        const height = Math.max(size.y, 0.1);
+        const depth = Math.max(size.z, 0.1);
+
+        const verticalFov = THREE.MathUtils.degToRad(camera.fov);
+        const horizontalFov = 2 * Math.atan(
+            Math.tan(verticalFov / 2) * camera.aspect
         );
 
-        const distance = maxDimension * 2.5;
+        const distance = Math.max(
+            height / (2 * Math.tan(verticalFov / 2)),
+            width / (2 * Math.tan(horizontalFov / 2)),
+            depth
+        ) * 1.35;
 
-        camera.position.set(
-            distance,
-            -distance * 1.5,
-            distance * 1.1
-        );
+        const viewDirection = new THREE.Vector3(1, -1.35, 0.85).normalize();
 
-        camera.near = Math.max(maxDimension / 1000, 0.001);
-        camera.far = maxDimension * 100;
+        camera.position.copy(viewDirection.multiplyScalar(distance));
+        camera.near = Math.max(distance / 1000, 0.001);
+        camera.far = distance * 100;
         camera.updateProjectionMatrix();
 
         controls.target.set(0, 0, 0);
@@ -385,11 +325,7 @@ loader.load(
     }
 );
 
-// =====================================================
 // 10. COMPONENT IDENTIFICATION BY CLICKING
-// IGNORE HIDDEN OBJECTS
-// =====================================================
-
 function isObjectVisible(object) {
     let current = object;
 
@@ -405,7 +341,6 @@ renderer.domElement.addEventListener("click", function(event) {
     if (!computerModel) return;
 
     const rect = renderer.domElement.getBoundingClientRect();
-
     if (rect.width === 0 || rect.height === 0) return;
 
     mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
@@ -414,13 +349,10 @@ renderer.domElement.addEventListener("click", function(event) {
     raycaster.setFromCamera(mouse, camera);
 
     const hits = raycaster.intersectObject(computerModel, true);
-
-    // Hidden side-panel objects cannot block component selection.
     const visibleHits = hits.filter(hit => isObjectVisible(hit.object));
 
     if (visibleHits.length === 0) return;
 
-    // Check all visible hits until a recognized component is found.
     for (const hit of visibleHits) {
         let object = hit.object;
 
@@ -455,11 +387,7 @@ renderer.domElement.addEventListener("click", function(event) {
     }
 });
 
-// =====================================================
 // 11. REMOVE AND INSTALL SIDE PANEL
-// INCLUDING SIDE PANEL INSET
-// =====================================================
-
 function removeSidePanel() {
     const panels = getComponentObjects("panel");
 
@@ -469,9 +397,7 @@ function removeSidePanel() {
         return;
     }
 
-    panels.forEach(panel => {
-        panel.visible = false;
-    });
+    panels.forEach(panel => panel.visible = false);
 
     console.log(
         "Side panel and inset removed:",
@@ -488,9 +414,7 @@ function installSidePanel() {
         return;
     }
 
-    panels.forEach(panel => {
-        panel.visible = true;
-    });
+    panels.forEach(panel => panel.visible = true);
 
     console.log(
         "Side panel and inset installed:",
@@ -501,10 +425,7 @@ function installSidePanel() {
 addClick("remove-panel", removeSidePanel);
 addClick("install-panel", installSidePanel);
 
-// =====================================================
 // 12. GENERAL COMPONENT REMOVE AND INSTALL
-// =====================================================
-
 const componentSelect = getElement("component-operation");
 const assemblyFeedback = getElement("assembly-feedback");
 
@@ -518,18 +439,14 @@ function operateComponent(visible) {
 
     if (!components[key]) {
         if (assemblyFeedback) {
-            assemblyFeedback.textContent =
-                "Please select a valid component.";
+            assemblyFeedback.textContent = "Please select a valid component.";
         }
         return;
     }
 
     if (key === "panel") {
-        if (visible) {
-            installSidePanel();
-        } else {
-            removeSidePanel();
-        }
+        if (visible) installSidePanel();
+        else removeSidePanel();
 
         if (assemblyFeedback) {
             assemblyFeedback.textContent = visible
@@ -545,8 +462,7 @@ function operateComponent(visible) {
     if (objects.length === 0) {
         if (assemblyFeedback) {
             assemblyFeedback.textContent =
-                components[key].name +
-                " not found. Check Blender names and tags.";
+                components[key].name + " not found. Check Blender names and tags.";
             assemblyFeedback.style.color = "red";
         }
 
@@ -554,12 +470,9 @@ function operateComponent(visible) {
         return;
     }
 
-    objects.forEach(object => {
-        object.visible = visible;
-    });
+    objects.forEach(object => object.visible = visible);
 
-    const message =
-        components[key].name +
+    const message = components[key].name +
         (visible ? " installed successfully." : " removed successfully.");
 
     if (assemblyFeedback) {
@@ -570,18 +483,10 @@ function operateComponent(visible) {
     console.log(message, objects.map(object => object.name));
 }
 
-addClick("remove-component", function() {
-    operateComponent(false);
-});
+addClick("remove-component", () => operateComponent(false));
+addClick("install-component", () => operateComponent(true));
 
-addClick("install-component", function() {
-    operateComponent(true);
-});
-
-// =====================================================
 // 13. COMPONENT GUIDE BUTTONS
-// =====================================================
-
 document.querySelectorAll(".component-select").forEach(button => {
     button.addEventListener("click", function() {
         const key = button.dataset.component;
@@ -600,10 +505,7 @@ document.querySelectorAll(".component-select").forEach(button => {
     });
 });
 
-// =====================================================
 // 14. RESET CAMERA
-// =====================================================
-
 addClick("reset-view", function() {
     if (!computerModel) return;
 
@@ -621,10 +523,7 @@ addClick("reset-view", function() {
     }
 });
 
-// =====================================================
 // 15. NAVIGATION
-// =====================================================
-
 function navigateTo(targetPage) {
     document.querySelectorAll(".nav-btn").forEach(button => {
         button.classList.remove("active");
@@ -654,19 +553,14 @@ document.querySelectorAll(".nav-btn").forEach(button => {
     });
 });
 
-// =====================================================
 // 16. TROUBLESHOOTING
-// =====================================================
-
 document.querySelectorAll(".problem").forEach(problem => {
     const buttons = problem.querySelectorAll(".answer");
     const feedback = problem.querySelector(".feedback");
 
     buttons.forEach(button => {
         button.addEventListener("click", function() {
-            buttons.forEach(btn => {
-                btn.disabled = true;
-            });
+            buttons.forEach(btn => btn.disabled = true);
 
             if (button.dataset.correct === "true") {
                 if (feedback) {
@@ -684,45 +578,35 @@ document.querySelectorAll(".problem").forEach(problem => {
     });
 });
 
-// =====================================================
 // 17. OPERATING SYSTEM INSTALLATION
-// =====================================================
-
 const osSteps = [
     {
         title: "Step 1: Prepare Installation Media",
-        description:
-            "Prepare a bootable USB containing the operating system installation files. Back up important data first."
+        description: "Prepare a bootable USB containing the operating system installation files. Back up important data first."
     },
     {
         title: "Step 2: Check System Requirements",
-        description:
-            "Check processor, RAM, storage and other hardware requirements."
+        description: "Check processor, RAM, storage and other hardware requirements."
     },
     {
         title: "Step 3: Boot From USB",
-        description:
-            "Connect the bootable USB and select it using the computer's boot menu."
+        description: "Connect the bootable USB and select it using the computer's boot menu."
     },
     {
         title: "Step 4: Select Language",
-        description:
-            "Choose the required language, time format and keyboard layout."
+        description: "Choose the required language, time format and keyboard layout."
     },
     {
         title: "Step 5: Select Installation Drive",
-        description:
-            "Carefully select the target storage drive. Formatting a drive can erase data."
+        description: "Carefully select the target storage drive. Formatting a drive can erase data."
     },
     {
         title: "Step 6: Install Operating System",
-        description:
-            "Follow the installer instructions and wait for the installation process to complete."
+        description: "Follow the installer instructions and wait for the installation process to complete."
     },
     {
         title: "Step 7: Complete Installation",
-        description:
-            "Configure user settings, install drivers, apply updates and test the computer."
+        description: "Configure user settings, install drivers, apply updates and test the computer."
     }
 ];
 
@@ -743,24 +627,21 @@ function showOSStep() {
     description.textContent = osSteps[osIndex].description;
 
     if (feedback) {
-        feedback.textContent =
-            osIndex === osSteps.length - 1
-                ? "You completed the OS installation learning process."
-                : "";
+        feedback.textContent = osIndex === osSteps.length - 1
+            ? "You completed the OS installation learning process."
+            : "";
     }
 
     if (previous) previous.disabled = osIndex === 0;
 
-    next.textContent =
-        osIndex === osSteps.length - 1 ? "Restart" : "Next Step";
+    next.textContent = osIndex === osSteps.length - 1
+        ? "Restart"
+        : "Next Step";
 }
 
 addClick("os-next", function() {
-    if (osIndex < osSteps.length - 1) {
-        osIndex++;
-    } else {
-        osIndex = 0;
-    }
+    if (osIndex < osSteps.length - 1) osIndex++;
+    else osIndex = 0;
 
     showOSStep();
 });
@@ -772,10 +653,7 @@ addClick("os-previous", function() {
 
 showOSStep();
 
-// =====================================================
 // 18. PREVENTIVE MAINTENANCE
-// =====================================================
-
 const maintenanceInputs = document.querySelectorAll(
     "#maintenance-list input[type='checkbox']"
 );
@@ -788,7 +666,6 @@ function updateMaintenance() {
     });
 
     const total = maintenanceInputs.length;
-
     const count = getElement("maintenance-count");
     const progress = getElement("maintenance-progress");
 
@@ -828,19 +705,13 @@ maintenanceInputs.forEach(input => {
 });
 
 addClick("reset-maintenance", function() {
-    maintenanceInputs.forEach(input => {
-        input.checked = false;
-    });
-
+    maintenanceInputs.forEach(input => input.checked = false);
     updateMaintenance();
 });
 
 updateMaintenance();
 
-// =====================================================
 // 19. QUIZ SYSTEM
-// =====================================================
-
 const questions = [
     {
         question: "1. Which component is called the brain of the computer?",
@@ -1036,10 +907,7 @@ if (nextButton) {
 
 showQuestion();
 
-// =====================================================
 // 20. RESPONSIVE VIEWER
-// =====================================================
-
 function resizeViewer() {
     const width = viewer.clientWidth;
     const height = viewer.clientHeight;
@@ -1054,10 +922,7 @@ function resizeViewer() {
 
 window.addEventListener("resize", resizeViewer);
 
-// =====================================================
 // 21. ANIMATION LOOP
-// =====================================================
-
 function animate() {
     requestAnimationFrame(animate);
 
