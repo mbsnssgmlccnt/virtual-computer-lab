@@ -1,3 +1,4 @@
+
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -10,9 +11,7 @@ const componentDescription = document.getElementById("component-description");
 
 if (!viewer) throw new Error("3D viewer was not found.");
 
-function getElement(id) {
-    return document.getElementById(id);
-}
+const getElement = id => document.getElementById(id);
 
 function addClick(id, callback) {
     const element = getElement(id);
@@ -30,7 +29,7 @@ const camera = new THREE.PerspectiveCamera(
     1000
 );
 
-camera.position.set(2, -3, 2);
+camera.position.set(2, 2, 3);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 
@@ -56,12 +55,16 @@ scene.add(backLight);
 
 // 4. ORBIT CONTROLS
 const controls = new OrbitControls(camera, renderer.domElement);
+
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.enableZoom = true;
 controls.enablePan = true;
+controls.minDistance = 0.1;
+controls.maxDistance = 100;
 
 let computerModel = null;
+let caseOpen = false;
 
 const originalCameraPosition = new THREE.Vector3();
 const originalTarget = new THREE.Vector3();
@@ -146,9 +149,16 @@ function identifyObject(object) {
     const name = normalizeName(object.name);
 
     if (
-        name === "removable_side_panel_(displayed_open)" ||
+        name.includes("removable_side_panel") ||
         name === "side_panel_inset"
     ) return "panel";
+
+    if (
+        name.startsWith("motherboard") ||
+        name.startsWith("pcb_trace") ||
+        name.startsWith("cpu_socket") ||
+        name.startsWith("dimm_ram_slot")
+    ) return "motherboard";
 
     if (
         name.startsWith("cpu_package") ||
@@ -184,13 +194,6 @@ function identifyObject(object) {
     ) return "psu";
 
     if (
-        name === "motherboard_pcb" ||
-        name.startsWith("pcb_trace") ||
-        name.startsWith("cpu_socket") ||
-        name.startsWith("dimm_ram_slot")
-    ) return "motherboard";
-
-    if (
         name.startsWith("rear_|_exhaust_fan") ||
         name.startsWith("rear_|_fan_grille")
     ) return "fan";
@@ -205,7 +208,9 @@ function getComponentObjects(key) {
     const result = [];
 
     computerModel.traverse(object => {
-        if (identifyObject(object) === key) result.push(object);
+        if (identifyObject(object) === key) {
+            result.push(object);
+        }
     });
 
     return result;
@@ -215,17 +220,95 @@ function findComponent(key) {
     return getComponentObjects(key)[0] || null;
 }
 
+function isObjectVisible(object) {
+    let current = object;
+
+    while (current) {
+        if (!current.visible) return false;
+        current = current.parent;
+    }
+
+    return true;
+}
+
 // 8. DISPLAY COMPONENT INFORMATION
 function showComponent(key) {
     const component = components[key];
     if (!component) return;
 
-    if (componentName) componentName.textContent = component.name;
-    if (componentDescription) componentDescription.textContent = component.description;
+    if (componentName) {
+        componentName.textContent = component.name;
+    }
+
+    if (componentDescription) {
+        componentDescription.textContent = component.description;
+    }
 }
 
-// 9. LOAD 3D COMPUTER MODEL
+// 9. AUTOMATIC CAMERA POSITION AND MODEL LOADING
 const loader = new GLTFLoader();
+
+function positionComputerCamera() {
+    if (!computerModel) return;
+
+    computerModel.updateMatrixWorld(true);
+
+    const modelBox = new THREE.Box3();
+
+    computerModel.traverse(object => {
+        if (
+            object.isMesh &&
+            !/(ground|floor|plane)/i.test(object.name)
+        ) {
+            modelBox.expandByObject(object);
+        }
+    });
+
+    if (modelBox.isEmpty()) {
+        modelBox.setFromObject(computerModel);
+    }
+
+    const size = modelBox.getSize(new THREE.Vector3());
+    const center = modelBox.getCenter(new THREE.Vector3());
+
+    computerModel.position.sub(center);
+    computerModel.updateMatrixWorld(true);
+
+    const width = Math.max(size.x, 0.1);
+    const height = Math.max(size.y, 0.1);
+    const depth = Math.max(size.z, 0.1);
+
+    const verticalFov = THREE.MathUtils.degToRad(camera.fov);
+
+    const horizontalFov = 2 * Math.atan(
+        Math.tan(verticalFov / 2) * camera.aspect
+    );
+
+    const distance = Math.max(
+        height / (2 * Math.tan(verticalFov / 2)),
+        width / (2 * Math.tan(horizontalFov / 2)),
+        depth
+    ) * 1.4;
+
+    // Initial front-right camera view
+    const direction = new THREE.Vector3(1, 0.65, 1.4).normalize();
+
+    camera.position.copy(direction.multiplyScalar(distance));
+    camera.up.set(0, 1, 0);
+    camera.near = Math.max(distance / 1000, 0.001);
+    camera.far = distance * 100;
+
+    camera.lookAt(0, 0, 0);
+    camera.updateProjectionMatrix();
+
+    controls.target.set(0, 0, 0);
+    controls.update();
+
+    originalCameraPosition.copy(camera.position);
+    originalTarget.copy(controls.target);
+
+    resizeViewer();
+}
 
 loader.load(
     "./models/project3060.glb",
@@ -234,60 +317,13 @@ loader.load(
         computerModel = gltf.scene;
         scene.add(computerModel);
 
-        // IMPROVED INITIAL CAMERA VIEW
-        computerModel.updateMatrixWorld(true);
-
-        const modelBox = new THREE.Box3();
-
-        computerModel.traverse(object => {
-            if (!object.isMesh) return;
-            if (/(ground|floor|plane)/i.test(object.name)) return;
-
-            modelBox.union(new THREE.Box3().setFromObject(object));
-        });
-
-        if (modelBox.isEmpty()) {
-            modelBox.setFromObject(computerModel);
-        }
-
-        const size = modelBox.getSize(new THREE.Vector3());
-        const center = modelBox.getCenter(new THREE.Vector3());
-
-        computerModel.position.sub(center);
-        computerModel.updateMatrixWorld(true);
-
-        const width = Math.max(size.x, 0.1);
-        const height = Math.max(size.y, 0.1);
-        const depth = Math.max(size.z, 0.1);
-
-        const verticalFov = THREE.MathUtils.degToRad(camera.fov);
-        const horizontalFov = 2 * Math.atan(
-            Math.tan(verticalFov / 2) * camera.aspect
-        );
-
-        const distance = Math.max(
-            height / (2 * Math.tan(verticalFov / 2)),
-            width / (2 * Math.tan(horizontalFov / 2)),
-            depth
-        ) * 1.35;
-
-        const viewDirection = new THREE.Vector3(1, -1.35, 0.85).normalize();
-
-        camera.position.copy(viewDirection.multiplyScalar(distance));
-        camera.near = Math.max(distance / 1000, 0.001);
-        camera.far = distance * 100;
-        camera.updateProjectionMatrix();
-
-        controls.target.set(0, 0, 0);
-        controls.update();
-
-        originalCameraPosition.copy(camera.position);
-        originalTarget.copy(controls.target);
+        positionComputerCamera();
 
         if (loading) loading.style.display = "none";
 
         console.log("3D Computer Model Loaded Successfully!");
-        console.log("MODEL OBJECTS AND TRAINING TAGS:");
+
+        console.log("MODEL OBJECTS:");
 
         computerModel.traverse(object => {
             console.log(
@@ -308,7 +344,7 @@ loader.load(
     function(progress) {
         if (loading && progress.total > 0) {
             const percent = Math.round(
-                (progress.loaded / progress.total) * 100
+                progress.loaded / progress.total * 100
             );
 
             loading.textContent = "Loading Model: " + percent + "%";
@@ -326,22 +362,12 @@ loader.load(
 );
 
 // 10. COMPONENT IDENTIFICATION BY CLICKING
-function isObjectVisible(object) {
-    let current = object;
-
-    while (current) {
-        if (!current.visible) return false;
-        current = current.parent;
-    }
-
-    return true;
-}
-
 renderer.domElement.addEventListener("click", function(event) {
     if (!computerModel) return;
 
     const rect = renderer.domElement.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
+
+    if (!rect.width || !rect.height) return;
 
     mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
@@ -349,7 +375,10 @@ renderer.domElement.addEventListener("click", function(event) {
     raycaster.setFromCamera(mouse, camera);
 
     const hits = raycaster.intersectObject(computerModel, true);
-    const visibleHits = hits.filter(hit => isObjectVisible(hit.object));
+
+    const visibleHits = hits.filter(hit =>
+        isObjectVisible(hit.object)
+    );
 
     if (visibleHits.length === 0) return;
 
@@ -362,12 +391,19 @@ renderer.domElement.addEventListener("click", function(event) {
             if (key) {
                 showComponent(key);
 
-                console.log(
-                    "Selected component:",
-                    components[key].name,
-                    "Object:",
-                    object.name
-                );
+                const componentSelect = getElement("component-operation");
+
+                if (componentSelect) {
+                    componentSelect.value = key;
+                }
+
+                if (key === "motherboard" && assemblyFeedback) {
+                    assemblyFeedback.textContent = caseOpen
+                        ? "Motherboard selected. You can now remove it."
+                        : "Open the side panel before removing the motherboard.";
+                }
+
+                console.log("Selected component:", components[key].name);
 
                 return;
             }
@@ -383,43 +419,88 @@ renderer.domElement.addEventListener("click", function(event) {
 
     if (componentDescription) {
         componentDescription.textContent =
-            "This is a part of the computer model. Explore its position and function.";
+            "Explore this computer component and its function.";
     }
 });
 
-// 11. REMOVE AND INSTALL SIDE PANEL
+// 11. SIDE PANEL OPEN AND CLOSE
 function removeSidePanel() {
     const panels = getComponentObjects("panel");
 
+    if (caseOpen) {
+        if (assemblyFeedback) {
+            assemblyFeedback.textContent = "Computer case is already open.";
+        }
+        return;
+    }
+
     if (panels.length === 0) {
-        alert("Side panel objects not found. Check Blender object names.");
+        if (assemblyFeedback) {
+            assemblyFeedback.textContent = "Side panel objects not found.";
+        }
+
         console.error("Side panel objects not found.");
         return;
     }
 
-    panels.forEach(panel => panel.visible = false);
+    panels.forEach(panel => {
+        panel.visible = false;
+    });
 
-    console.log(
-        "Side panel and inset removed:",
-        panels.map(panel => panel.name)
-    );
+    caseOpen = true;
+
+    if (assemblyFeedback) {
+        assemblyFeedback.style.color = "green";
+        assemblyFeedback.textContent =
+            "Computer case opened successfully. Select the motherboard.";
+    }
+
+    console.log("Computer case opened.");
 }
 
 function installSidePanel() {
     const panels = getComponentObjects("panel");
+    const motherboard = getComponentObjects("motherboard");
 
-    if (panels.length === 0) {
-        alert("Side panel objects not found. Check Blender object names.");
-        console.error("Side panel objects not found.");
+    if (!caseOpen) {
+        if (assemblyFeedback) {
+            assemblyFeedback.textContent = "Computer case is already closed.";
+        }
         return;
     }
 
-    panels.forEach(panel => panel.visible = true);
+    if (
+        motherboard.length === 0 ||
+        !motherboard.some(isObjectVisible)
+    ) {
+        if (assemblyFeedback) {
+            assemblyFeedback.style.color = "red";
+            assemblyFeedback.textContent =
+                "Install the motherboard before closing the case.";
+        }
+        return;
+    }
 
-    console.log(
-        "Side panel and inset installed:",
-        panels.map(panel => panel.name)
-    );
+    if (panels.length === 0) {
+        if (assemblyFeedback) {
+            assemblyFeedback.textContent = "Side panel objects not found.";
+        }
+        return;
+    }
+
+    panels.forEach(panel => {
+        panel.visible = true;
+    });
+
+    caseOpen = false;
+
+    if (assemblyFeedback) {
+        assemblyFeedback.style.color = "green";
+        assemblyFeedback.textContent =
+            "Computer case closed successfully.";
+    }
+
+    console.log("Computer case closed.");
 }
 
 addClick("remove-panel", removeSidePanel);
@@ -431,7 +512,7 @@ const assemblyFeedback = getElement("assembly-feedback");
 
 function operateComponent(visible) {
     if (!componentSelect) {
-        console.error("Component selection element not found.");
+        console.error("Component selection not found.");
         return;
     }
 
@@ -439,7 +520,7 @@ function operateComponent(visible) {
 
     if (!components[key]) {
         if (assemblyFeedback) {
-            assemblyFeedback.textContent = "Please select a valid component.";
+            assemblyFeedback.textContent = "Please select a component.";
         }
         return;
     }
@@ -448,12 +529,16 @@ function operateComponent(visible) {
         if (visible) installSidePanel();
         else removeSidePanel();
 
-        if (assemblyFeedback) {
-            assemblyFeedback.textContent = visible
-                ? "Side panel installed successfully."
-                : "Side panel removed successfully.";
-        }
+        return;
+    }
 
+    // Internal components require an open case
+    if (!caseOpen) {
+        if (assemblyFeedback) {
+            assemblyFeedback.style.color = "red";
+            assemblyFeedback.textContent =
+                "Training step incomplete! Open the side panel first.";
+        }
         return;
     }
 
@@ -461,26 +546,30 @@ function operateComponent(visible) {
 
     if (objects.length === 0) {
         if (assemblyFeedback) {
-            assemblyFeedback.textContent =
-                components[key].name + " not found. Check Blender names and tags.";
             assemblyFeedback.style.color = "red";
+            assemblyFeedback.textContent =
+                components[key].name +
+                " not found. Check Blender object names and tags.";
         }
 
-        console.warn("Component objects not found:", key);
+        console.warn("Component not found:", key);
         return;
     }
 
-    objects.forEach(object => object.visible = visible);
+    // Prevent closing the case while motherboard is removed
+    objects.forEach(object => {
+        object.visible = visible;
+    });
 
     const message = components[key].name +
         (visible ? " installed successfully." : " removed successfully.");
 
     if (assemblyFeedback) {
+        assemblyFeedback.style.color = "green";
         assemblyFeedback.textContent = message;
-        assemblyFeedback.style.color = visible ? "green" : "red";
     }
 
-    console.log(message, objects.map(object => object.name));
+    console.log(message);
 }
 
 addClick("remove-component", () => operateComponent(false));
@@ -493,12 +582,16 @@ document.querySelectorAll(".component-select").forEach(button => {
 
         showComponent(key);
 
+        if (componentSelect && components[key]) {
+            componentSelect.value = key;
+        }
+
         const objects = getComponentObjects(key);
 
         if (componentDescription && components[key]) {
             componentDescription.textContent += objects.length > 0
                 ? " Found " + objects.length + " model objects."
-                : " The component was not found in the current model.";
+                : " Component not found in the current 3D model.";
         }
 
         navigateTo("home");
@@ -511,6 +604,7 @@ addClick("reset-view", function() {
 
     camera.position.copy(originalCameraPosition);
     controls.target.copy(originalTarget);
+
     controls.update();
 
     if (componentName) {
@@ -537,7 +631,7 @@ function navigateTo(targetPage) {
         '.nav-btn[data-page="' + targetPage + '"]'
     );
 
-    const page = document.getElementById(targetPage);
+    const page = getElement(targetPage);
 
     if (button) button.classList.add("active");
     if (page) page.classList.add("active");
@@ -622,7 +716,9 @@ function showOSStep() {
 
     if (!count || !title || !description || !next) return;
 
-    count.textContent = "Step " + (osIndex + 1) + " of " + osSteps.length;
+    count.textContent =
+        "Step " + (osIndex + 1) + " of " + osSteps.length;
+
     title.textContent = osSteps[osIndex].title;
     description.textContent = osSteps[osIndex].description;
 
@@ -648,6 +744,7 @@ addClick("os-next", function() {
 
 addClick("os-previous", function() {
     if (osIndex > 0) osIndex--;
+
     showOSStep();
 });
 
@@ -670,18 +767,21 @@ function updateMaintenance() {
     const progress = getElement("maintenance-progress");
 
     if (count) {
-        count.textContent = completed + " of " + total + " tasks completed";
+        count.textContent =
+            completed + " of " + total + " tasks completed";
     }
 
     if (progress) {
         progress.style.width =
-            (total > 0 ? (completed / total) * 100 : 0) + "%";
+            (total > 0 ? completed / total * 100 : 0) + "%";
     }
 
     try {
         localStorage.setItem(
             "virtualLabMaintenance",
-            JSON.stringify([...maintenanceInputs].map(input => input.checked))
+            JSON.stringify(
+                [...maintenanceInputs].map(input => input.checked)
+            )
         );
     } catch (error) {
         console.warn("Could not save maintenance checklist.", error);
@@ -697,7 +797,7 @@ try {
         input.checked = !!saved[index];
     });
 } catch (error) {
-    console.warn("Could not load saved checklist.", error);
+    console.warn("Could not load maintenance checklist.", error);
 }
 
 maintenanceInputs.forEach(input => {
@@ -705,7 +805,10 @@ maintenanceInputs.forEach(input => {
 });
 
 addClick("reset-maintenance", function() {
-    maintenanceInputs.forEach(input => input.checked = false);
+    maintenanceInputs.forEach(input => {
+        input.checked = false;
+    });
+
     updateMaintenance();
 });
 
@@ -812,17 +915,22 @@ function showQuestion() {
 
     if (counter) {
         counter.textContent =
-            "Question " + (currentQuestion + 1) + " of " + questions.length;
+            "Question " + (currentQuestion + 1) +
+            " of " + questions.length;
     }
 
     questionElement.textContent = question.question;
     optionsElement.innerHTML = "";
 
     if (quizFeedback) quizFeedback.textContent = "";
-    if (scoreElement) scoreElement.textContent = "Score: " + score;
+
+    if (scoreElement) {
+        scoreElement.textContent = "Score: " + score;
+    }
 
     question.options.forEach((option, index) => {
         const button = document.createElement("button");
+
         button.textContent = option;
 
         button.addEventListener("click", function() {
@@ -856,6 +964,7 @@ function showQuestion() {
             }
 
             nextButton.disabled = false;
+
             nextButton.textContent =
                 currentQuestion === questions.length - 1
                     ? "Show Result"
